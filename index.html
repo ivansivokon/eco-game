@@ -287,7 +287,7 @@
             border-radius: 20px 0 0 20px;
         }
         .zone-label {
-            font-size: 13px;
+            font-size: 8px;
             font-weight: 700;
             color: #fff;
             letter-spacing: 0.5px;
@@ -1065,8 +1065,8 @@ info: 'Алкогольный напиток, вызывает нагрузку 
               const rect = gameArea.getBoundingClientRect();
               state.gameAreaWidth = rect.width;
               state.gameAreaHeight = rect.height;
-              state.zoneLeftWidth = rect.width * 0.1;
-              state.zoneRightWidth = rect.width * 0.1;
+              state.zoneLeftWidth = rect.width * 0.12;
+              state.zoneRightWidth = rect.width * 0.14;
               if (rect.width < 360) state.foodSize = 48;
               else if (rect.width > 500) state.foodSize = 72;
               else state.foodSize = 58;
