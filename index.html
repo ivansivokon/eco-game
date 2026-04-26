@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Эко-сортировка еды</title>
+    <style>
+        :root {
+            --red-zone: #e74c3c;
+            --red-zone-light: #ff6b6b;
+            --red-zone-dark: #c0392b;
+            --green-zone: #27ae60;
+            --green-zone-light: #2ecc71;
+            --green-zone-dark: #1e8449;
+            --bg-dark: #1a1a2e;
+            --bg-mid: #16213e;
+            --bg-light: #0f3460;
+            --gold: #f39c12;
+            --text: #ecf0f1;
+            --text-dark: #2c3e50;
+            --card-bg: #ffffff;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            --radius: 20px;
+            --radius-sm: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #0a0a14;
+            overflow: hidden;
+            height: 100vh;
+            height: 100dvh;
+            width: 100vw;
+            position: fixed;
+            top: 0;
+            left: 0;
+            touch-action: manipulation;
+            -webkit-overflow-scrolling: none;
+        }
+
+        #app {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(ellipse at center, #1a1a35 0%, #0a0a18 100%);
+        }
+
+        /* ─── ЭКРАНЫ ─── */
+        .screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0.95);
+            z-index: 1;
+        }
+        .screen.active {
+            pointer-events: all;
+            opacity: 1;
+            transform: scale(1);
+            z-index: 10;
+        }
+
+        /* ─── ГЛАВНОЕ МЕНЮ ─── */
+        #menu-screen {
+            gap: 18px;
+            padding: 30px 24px;
+        }
+        #menu-screen .logo {
+            font-size: 60px;
+            animation: bounce 2s ease-in-out infinite;
+        }
+        @keyframes bounce {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-20px);
+            }
+            50% {
+                transform: translateY(0);
+            }
+            70% {
+                transform: translateY(-10px);
+            }
+        }
+        #menu-screen h1 {
+            font-size: 28px;
+            font-weight: 800;
+            color: #fff;
+            text-align: center;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 12px rgba(255, 255, 255, 0.2);
+        }
+        #menu-screen h1 span {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        #menu-screen .subtitle {
+            font-size: 14px;
+            color: #aab;
+            text-align: center;
+            margin-top: -8px;
+            letter-spacing: 0.3px;
+        }
+        .menu-btn {
+            width: 100%;
+            max-width: 300px;
+            padding: 16px 28px;
+            border: none;
+            border-radius: 50px;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 0.4px;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+            color: #fff;
+            text-align: center;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        .menu-btn:active {
+            transform: scale(0.94);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+        }
+        .btn-play {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            font-size: 20px;
+            padding: 18px 32px;
+            box-shadow: 0 8px 28px rgba(39, 174, 96, 0.4);
+        }
+        .btn-collection {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+        .btn-stats {
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            font-size: 15px;
+            padding: 12px 24px;
+            font-weight: 500;
+        }
+        .stats-row {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            max-width: 300px;
+        }
+        .stats-row .menu-btn {
+            flex: 1;
+            font-size: 13px;
+            padding: 11px 10px;
+            letter-spacing: 0.2px;
+        }
+        .social-links {
+            display: flex;
+            gap: 16px;
+            margin-top: 6px;
+        }
+        .social-links a {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.07);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            text-decoration: none;
+            transition: all 0.25s ease;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .social-links a:active {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(0.9);
+        }
+
+        /* ─── ИГРОВОЙ ЭКРАН ─── */
+        #game-screen {
+            flex-direction: column;
+            justify-content: flex-start;
+            background: #0d0d1f;
+        }
+        #game-header {
+            width: 100%;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 20;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            min-height: 50px;
+        }
+        #game-header .score-display {
+            font-size: 20px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: 0.5px;
+            transition: transform 0.15s ease;
+        }
+        #game-header .score-display.pop {
+            transform: scale(1.35);
+            color: #f1c40f;
+        }
+        .lives-display {
+            display: flex;
+            gap: 6px;
+            font-size: 22px;
+        }
+        .lives-display .heart {
+            transition: all 0.3s ease;
+        }
+        .lives-display .heart.lost {
+            opacity: 0.2;
+            transform: scale(0.7);
+            filter: grayscale(1);
+        }
+        #pause-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #fff;
+            font-size: 22px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+        #pause-btn:active {
+            background: rgba(255, 255, 255, 0.25);
+        }
+        #game-area {
+            flex: 1;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+            cursor: default;
+        }
+        .zone {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 22%;
+            z-index: 5;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        .zone-left {
+            left: 0;
+            background: linear-gradient(180deg, rgba(231, 76, 60, 0.35) 0%, rgba(192, 57, 43, 0.55) 100%);
+            border-right: 3px dashed rgba(255, 100, 100, 0.5);
+            border-radius: 0 20px 20px 0;
+        }
+        .zone-right {
+            right: 0;
+            background: linear-gradient(180deg, rgba(39, 174, 96, 0.35) 0%, rgba(30, 132, 73, 0.55) 100%);
+            border-left: 3px dashed rgba(100, 255, 150, 0.5);
+            border-radius: 20px 0 0 20px;
+        }
+        .zone-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 0.5px;
+            text-align: center;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+            opacity: 0.85;
+            padding: 6px 10px;
+            border-radius: 20px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+        .zone-left .zone-label {
+            color: #ffcccc;
+        }
+        .zone-right .zone-label {
+            color: #ccffcc;
+        }
+        .zone-icon {
+            font-size: 40px;
+            pointer-events: none;
+            opacity: 0.7;
+            margin-bottom: 4px;
+        }
+        .zone.flash {
+            animation: zoneFlash 0.5s ease;
+        }
+        @keyframes zoneFlash {
+            0%,
+            100% {
+                filter: brightness(1);
+            }
+            50% {
+                filter: brightness(2.5);
+            }
+        }
+        .food-item {
+            position: absolute;
+            width: 62px;
+            height: 62px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+            cursor: grab;
+            z-index: 15;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+            pointer-events: all;
+            will-change: transform;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+        .food-item.grabbed {
+            cursor: grabbing;
+            z-index: 30 !important;
+            transform: scale(1.15);
+            border-color: #f1c40f !important;
+            background: rgba(255, 255, 255, 0.2) !important;
+            box-shadow: 0 12px 36px rgba(241, 196, 15, 0.4) !important;
+        }
+        .food-item.flying {
+            transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1.2), opacity 0.3s ease;
+            pointer-events: none !important;
+            z-index: 25 !important;
+        }
+        .food-item.flying-out {
+            opacity: 0;
+            transform: scale(0.3) !important;
+        }
+        .particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 40;
+            animation: particleBurst 0.7s ease-out forwards;
+        }
+        @keyframes particleBurst {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--dx), var(--dy)) scale(0);
+                opacity: 0;
+            }
+        }
+        .score-pop {
+            position: absolute;
+            pointer-events: none;
+            z-index: 45;
+            font-weight: 900;
+            font-size: 18px;
+            animation: scoreFloat 1s ease-out forwards;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        }
+        @keyframes scoreFloat {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-70px) scale(1.3);
+                opacity: 0;
+            }
+        }
+        .miss-line {
+            position: absolute;
+            bottom: 8%;
+            left: 22%;
+            right: 22%;
+            height: 3px;
+            background: repeating-linear-gradient(90deg, #ff4444 0px, #ff4444 10px, transparent 10px, transparent 20px);
+            z-index: 6;
+            pointer-events: none;
+            opacity: 0.7;
+            animation: pulseLine 1.5s ease-in-out infinite;
+        }
+        @keyframes pulseLine {
+            0%,
+            100% {
+                opacity: 0.4;
+            }
+            50% {
+                opacity: 0.9;
+            }
+        }
+
+        /* ─── МОДАЛЬНОЕ ОКНО ИНФО ─── */
+        #info-modal {
+            position: absolute;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        #info-modal.visible {
+            pointer-events: all;
+            opacity: 1;
+        }
+        #info-modal .backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        #info-modal .modal-card {
+            position: relative;
+            background: #1e1e35;
+            border-radius: 24px;
+            padding: 28px 22px 22px;
+            width: 85%;
+            max-width: 340px;
+            text-align: center;
+            z-index: 2;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            animation: modalIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes modalIn {
+            from {
+                transform: translateY(40px) scale(0.85);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+        }
+        #info-modal .modal-emoji {
+            font-size: 64px;
+            margin-bottom: 8px;
+        }
+        #info-modal .modal-name {
+            font-size: 22px;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+        #info-modal .modal-type {
+            font-size: 13px;
+            font-weight: 600;
+            padding: 4px 14px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-bottom: 12px;
+            letter-spacing: 0.3px;
+        }
+        #info-modal .modal-type.healthy {
+            background: rgba(46, 204, 113, 0.3);
+            color: #2ecc71;
+        }
+        #info-modal .modal-type.harmful {
+            background: rgba(231, 76, 60, 0.3);
+            color: #e74c3c;
+        }
+        #info-modal .modal-info {
+            font-size: 14px;
+            color: #ccd;
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+        #info-modal .modal-close {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            border: none;
+            color: #fff;
+            padding: 12px 32px;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 0.3px;
+            transition: all 0.2s ease;
+        }
+        #info-modal .modal-close:active {
+            transform: scale(0.9);
+        }
+
+        /* ─── КОЛЛЕКЦИЯ ─── */
+        #collection-screen {
+            padding: 20px 16px;
+            gap: 16px;
+            overflow-y: auto;
+            justify-content: flex-start;
+            -webkit-overflow-scrolling: touch;
+            background: #0d0d1f;
+        }
+        #collection-screen h2 {
+            color: #fff;
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-align: center;
+            margin-top: 10px;
+        }
+        #collection-screen .collection-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 12px;
+            width: 100%;
+            max-width: 380px;
+            padding-bottom: 20px;
+        }
+        .collection-card {
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            padding: 14px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .collection-card:active {
+            background: rgba(255, 255, 255, 0.18);
+            transform: scale(0.94);
+        }
+        .collection-card .card-emoji {
+            font-size: 38px;
+        }
+        .collection-card .card-name {
+            font-size: 12px;
+            color: #ccd;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+        .collection-card .card-type-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .collection-card .card-type-dot.healthy {
+            background: #2ecc71;
+        }
+        .collection-card .card-type-dot.harmful {
+            background: #e74c3c;
+        }
+        .btn-back {
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 12px 28px;
+            border-radius: 50px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 0.3px;
+            transition: all 0.2s ease;
+        }
+        .btn-back:active {
+            transform: scale(0.9);
+            background: rgba(255, 255, 255, 0.18);
+        }
+        #collection-detail {
+            display: none;
+            text-align: center;
+            color: #fff;
+            padding: 10px;
+        }
+        #collection-detail .detail-emoji {
+            font-size: 70px;
+        }
+        #collection-detail .detail-name {
+            font-size: 24px;
+            font-weight: 800;
+            margin: 8px 0;
+        }
+        #collection-detail .detail-info {
+            font-size: 15px;
+            color: #ccd;
+            line-height: 1.6;
+            max-width: 320px;
+        }
+        #collection-detail .detail-type {
+            font-size: 13px;
+            font-weight: 600;
+            padding: 4px 14px;
+            border-radius: 20px;
+            display: inline-block;
+            margin: 6px 0 12px;
+        }
+        #collection-detail .detail-type.healthy {
+            background: rgba(46, 204, 113, 0.3);
+            color: #2ecc71;
+        }
+        #collection-detail .detail-type.harmful {
+            background: rgba(231, 76, 60, 0.3);
+            color: #e74c3c;
+        }
+
+        /* ─── GAME OVER ─── */
+        #gameover-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 55;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        #gameover-overlay.visible {
+            pointer-events: all;
+            opacity: 1;
+        }
+        #gameover-overlay .go-card {
+            background: #1e1e35;
+            border-radius: 24px;
+            padding: 30px 22px;
+            text-align: center;
+            width: 85%;
+            max-width: 340px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            animation: modalIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #gameover-overlay .go-emoji {
+            font-size: 56px;
+            margin-bottom: 6px;
+        }
+        #gameover-overlay .go-title {
+            font-size: 26px;
+            font-weight: 900;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+        #gameover-overlay .go-score {
+            font-size: 42px;
+            font-weight: 900;
+            color: #f1c40f;
+        }
+        #gameover-overlay .go-record {
+            font-size: 15px;
+            color: #aab;
+            margin-bottom: 16px;
+        }
+        #gameover-overlay .go-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        #gameover-overlay .go-btn {
+            padding: 13px 22px;
+            border-radius: 50px;
+            font-size: 15px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            letter-spacing: 0.3px;
+            transition: all 0.2s ease;
+            color: #fff;
+        }
+        #gameover-overlay .go-btn:active {
+            transform: scale(0.9);
+        }
+        .go-btn-retry {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+        .go-btn-menu {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* ─── АДАПТИВ ─── */
+        @media (max-width: 360px) {
+            .food-item {
+                width: 50px;
+                height: 50px;
+                font-size: 32px;
+            }
+            #menu-screen h1 {
+                font-size: 23px;
+            }
+            .menu-btn {
+                padding: 13px 20px;
+                font-size: 15px;
+            }
+            .btn-play {
+                font-size: 17px;
+                padding: 15px 24px;
+            }
+            .zone {
+                width: 20%;
+            }
+            .zone-label {
+                font-size: 10px;
+            }
+            .zone-icon {
+                font-size: 28px;
+            }
+        }
+        @media (min-width: 500px) {
+            .food-item {
+                width: 72px;
+                height: 72px;
+                font-size: 48px;
+            }
+            .zone {
+                width: 18%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- ─── ГЛАВНОЕ МЕНЮ ─── -->
+        <div id="menu-screen" class="screen active">
+            <div class="logo">🌍</div>
+            <h1>Эко-<span>Сортировка</span></h1>
+            <p class="subtitle">Разделяй еду: полезное и вредное</p>
+            <button class="menu-btn btn-play" id="btn-play">▶ Играть</button>
+            <button class="menu-btn btn-collection" id="btn-collection-menu">📚 Коллекция еды</button>
+            <div class="stats-row">
+                <button class="menu-btn btn-stats" id="btn-record">🏆 Рекорд: <span id="record-val">0</span></button>
+                <button class="menu-btn btn-stats" id="btn-last">📋 Последняя: <span id="last-val">—</span></button>
+            </div>
+            <div class="social-links">
+              <a href="https://vk.com/ecokostik" target="_blank" rel="noopener" title="ВКонтакте">
+                <img src="assets/vk.webp" alt="VK" style="width: 24px; height: 24px;">
+            </a>
+            <!-- Иконка Telegram -->
+            <a href="https://t.me/ecobones" target="_blank" rel="noopener" title="Telegram">
+                <img src="assets/tg.png" alt="Telegram" style="width: 24px; height: 24px;">
+            </a>
+            </div>
+        </div>
+
+        <!-- ─── ИГРОВОЙ ЭКРАН ─── -->
+        <div id="game-screen" class="screen">
+            <div id="game-header">
+                <button id="pause-btn" title="Меню">✕</button>
+                <div class="score-display" id="score-display">0</div>
+                <div class="lives-display" id="lives-display">
+                    <span class="heart">❤️</span>
+                    <span class="heart">❤️</span>
+                    <span class="heart">❤️</span>
+                </div>
+            </div>
+            <div id="game-area">
+                <div class="zone zone-left" id="zone-left">
+                    <span class="zone-icon">🗑️</span>
+                    <span class="zone-label">ВРЕДНОЕ</span>
+                </div>
+                <div class="zone zone-right" id="zone-right">
+                    <span class="zone-icon">✅</span>
+                    <span class="zone-label">ПОЛЕЗНОЕ</span>
+                </div>
+                <div class="miss-line" id="miss-line"></div>
+            </div>
+            <!-- Инфо-модалка -->
+            <div id="info-modal">
+                <div class="backdrop"></div>
+                <div class="modal-card">
+                    <div class="modal-emoji" id="modal-emoji"></div>
+                    <div class="modal-name" id="modal-name"></div>
+                    <div class="modal-type" id="modal-type"></div>
+                    <div class="modal-info" id="modal-info"></div>
+                    <button class="modal-close" id="modal-close">Понятно 👍</button>
+                </div>
+            </div>
+            <!-- Game Over -->
+            <div id="gameover-overlay">
+                <div class="go-card">
+                    <div class="go-emoji">😢</div>
+                    <div class="go-title">Игра окончена!</div>
+                    <div class="go-score" id="go-score">0</div>
+                    <div class="go-record" id="go-record">Рекорд: 0</div>
+                    <div class="go-buttons">
+                        <button class="go-btn go-btn-retry" id="go-retry">🔄 Ещё раз</button>
+                        <button class="go-btn go-btn-menu" id="go-menu">🏠 В меню</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── ЭКРАН КОЛЛЕКЦИИ ─── -->
+        <div id="collection-screen" class="screen">
+            <h2>📚 Коллекция еды</h2>
+            <div class="collection-grid" id="collection-grid"></div>
+            <div id="collection-detail">
+                <div class="detail-emoji" id="detail-emoji"></div>
+                <div class="detail-name" id="detail-name"></div>
+                <div class="detail-type" id="detail-type"></div>
+                <div class="detail-info" id="detail-info"></div>
+                <button class="btn-back" id="btn-detail-back">← Назад к коллекции</button>
+            </div>
+            <button class="btn-back" id="btn-collection-back" style="margin-top:8px;">← В главное меню</button>
+        </div>
+    </div>
+
+    <script>
+      (function() {
+          // ─── ДАННЫЕ О ЕДЕ ───
+          const FOOD_DATA = [
+          { id: 'apple', name: 'Яблоко', emoji: '🍎', type: 'healthy',
+info: 'Содержит клетчатку, которая улучшает пищеварение и помогает дольше не чувствовать голод. Также снижает уровень плохого холестерина и поддерживает сердце.' },
+
+{ id: 'banana', name: 'Банан', emoji: '🍌', type: 'healthy',
+info: 'Даёт быструю энергию благодаря углеводам. Калий помогает сердцу и мышцам работать правильно.' },
+
+{ id: 'orange', name: 'Апельсин', emoji: '🍊', type: 'healthy',
+info: 'Богат витамином C, который укрепляет иммунитет и помогает организму бороться с инфекциями.' },
+
+{ id: 'grape', name: 'Виноград', emoji: '🍇', type: 'healthy',
+info: 'Содержит антиоксиданты, которые защищают клетки организма от повреждений и старения.' },
+
+{ id: 'strawberry', name: 'Клубника', emoji: '🍓', type: 'healthy',
+info: 'Укрепляет иммунитет и улучшает состояние кожи благодаря витаминам и антиоксидантам.' },
+
+{ id: 'blueberry', name: 'Черника', emoji: '🫐', type: 'healthy',
+info: 'Поддерживает работу мозга и улучшает память.' },
+
+{ id: 'watermelon', name: 'Арбуз', emoji: '🍉', type: 'healthy',
+info: 'Состоит из воды, помогает увлажнять организм и охлаждать его в жару.' },
+
+{ id: 'kiwi', name: 'Киви', emoji: '🥝', type: 'healthy',
+info: 'Очень много витамина C, помогает иммунитету и восстановлению организма.' },
+
+{ id: 'pineapple', name: 'Ананас', emoji: '🍍', type: 'healthy',
+info: 'Содержит ферменты, которые помогают пищеварению и расщеплению пищи.' },
+
+{ id: 'pear', name: 'Груша', emoji: '🍐', type: 'healthy',
+info: 'Богата клетчаткой, помогает пищеварению и даёт лёгкое чувство сытости.' },
+
+{ id: 'carrot', name: 'Морковь', emoji: '🥕', type: 'healthy',
+info: 'Полезна для зрения благодаря витамину A.' },
+
+{ id: 'broccoli', name: 'Брокколи', emoji: '🥦', type: 'healthy',
+info: 'Защищает клетки организма и укрепляет иммунитет.' },
+
+{ id: 'fish', name: 'Рыба', emoji: '🐟', type: 'healthy',
+info: 'Омега-3 улучшает работу мозга и сердца.' },
+
+{ id: 'egg', name: 'Яйцо', emoji: '🥚', type: 'healthy',
+info: 'Источник белка и питательных веществ для организма.' },
+
+{ id: 'nuts', name: 'Орехи', emoji: '🌰', type: 'healthy',
+info: 'Полезные жиры помогают мозгу и концентрации.' },
+
+{ id: 'milk', name: 'Молоко', emoji: '🥛', type: 'healthy',
+info: 'Укрепляет кости благодаря кальцию.' },
+{ id: 'burger', name: 'Бургер', emoji: '🍔', type: 'harmful',
+info: 'Содержит много жира и соли, перегружает сердце и может приводить к набору веса.' },
+
+{ id: 'pizza', name: 'Пицца', emoji: '🍕', type: 'harmful',
+info: 'Много сыра и жира делают её калорийной и тяжёлой для организма.' },
+
+{ id: 'fries', name: 'Картофель фри', emoji: '🍟', type: 'harmful',
+info: 'Жарка в масле делает продукт очень калорийным и вредным для сосудов.' },
+
+{ id: 'donut', name: 'Пончик', emoji: '🍩', type: 'harmful',
+info: 'Сахар + жареное тесто = резкие скачки энергии и быстрое чувство усталости.' },
+
+{ id: 'candy', name: 'Конфеты', emoji: '🍬', type: 'harmful',
+info: 'Чистый сахар, который вызывает кариес и резкие скачки сахара в крови.' },
+
+{ id: 'soda', name: 'Газировка', emoji: '🥤', type: 'harmful',
+info: 'Очень много сахара, который перегружает организм и ведёт к ожирению.' },
+
+{ id: 'chips', name: 'Чипсы', emoji: '🥔', type: 'harmful',
+info: 'Соль и жир вызывают переедание и вредят сосудам.' },
+
+{ id: 'hotdog', name: 'Хот-дог', emoji: '🌭', type: 'harmful',
+info: 'Переработанное мясо с добавками и консервантами.' },
+
+{ id: 'icecream', name: 'Мороженое', emoji: '🍦', type: 'harmful',
+info: 'Содержит много сахара и жира, особенно в больших порциях.' },
+
+{ id: 'cake', name: 'Торт', emoji: '🎂', type: 'harmful',
+info: 'Очень калорийный продукт без полезных веществ.' },
+
+{ id: 'beer', name: 'Пиво', emoji: '🍺', type: 'harmful',
+info: 'Алкоголь перегружает печень и влияет на работу мозга. Частое употребление ухудшает здоровье.' },
+
+{ id: 'wine', name: 'Вино', emoji: '🍷', type: 'harmful',
+info: 'Содержит алкоголь, который влияет на нервную систему и снижает контроль организма.' },
+
+{ id: 'champagne', name: 'Шампанское', emoji: '🍾', type: 'harmful',
+info: 'Алкогольный напиток, вызывает нагрузку на печень и влияет на поведение.' }
+          ];
+      
+          // ─── СОСТОЯНИЕ ИГРЫ ───
+          const state = {
+              score: 0,
+              lives: 3,
+              foods: [],
+              flying: [],
+              speed: 90,
+              spawnInterval: 1900,
+              lastSpawnTime: 0,
+              gameRunning: false,
+              gamePaused: false,
+              discoveredFoods: {},
+              record: 0,
+              lastScore: null,
+              // Drag state
+              draggedFood: null,          // ссылка на перетаскиваемый объект
+              pointerX: 0,                // текущая X пальца в координатах gameArea
+              pointerY: 0,
+              pointerActive: false,       // true, если палец/мышь зажаты на еде
+              dragVx: 0,                  // скорость еды при перетаскивании
+              dragVy: 0,
+              gameAreaWidth: 0,
+              gameAreaHeight: 0,
+              zoneLeftWidth: 0,
+              zoneRightWidth: 0,
+              foodSize: 62,
+          };
+      
+          // ─── DOM ЭЛЕМЕНТЫ ───
+          const $ = (sel) => document.querySelector(sel);
+          const menuScreen = $('#menu-screen');
+          const gameScreen = $('#game-screen');
+          const collectionScreen = $('#collection-screen');
+          const gameArea = $('#game-area');
+          const scoreDisplay = $('#score-display');
+          const livesDisplay = $('#lives-display');
+          const infoModal = $('#info-modal');
+          const gameoverOverlay = $('#gameover-overlay');
+          const zoneLeft = $('#zone-left');
+          const zoneRight = $('#zone-right');
+          const missLine = $('#miss-line');
+          const collectionGrid = $('#collection-grid');
+          const collectionDetail = $('#collection-detail');
+          const recordVal = $('#record-val');
+          const lastVal = $('#last-val');
+      
+          // ─── ЗАГРУЗКА ИЗ localStorage ───
+          function loadStorage() {
+              try {
+                  state.record = parseInt(localStorage.getItem('ecoGame_record')) || 0;
+                  state.lastScore = localStorage.getItem('ecoGame_lastScore');
+                  if (state.lastScore === null || state.lastScore === 'null') state.lastScore = null;
+                  else state.lastScore = parseInt(state.lastScore);
+                  const disc = localStorage.getItem('ecoGame_collection');
+                  if (disc) state.discoveredFoods = JSON.parse(disc);
+              } catch (e) { state.record = 0; state.lastScore = null; state.discoveredFoods = {}; }
+          }
+      
+          function saveStorage() {
+              try {
+                  localStorage.setItem('ecoGame_record', state.record);
+                  localStorage.setItem('ecoGame_lastScore', state.lastScore);
+                  localStorage.setItem('ecoGame_collection', JSON.stringify(state.discoveredFoods));
+              } catch (e) {}
+          }
+      
+          function updateMenuStats() {
+              recordVal.textContent = state.record;
+              lastVal.textContent = state.lastScore !== null ? state.lastScore : '—';
+          }
+      
+          function showScreen(screen) {
+              [menuScreen, gameScreen, collectionScreen].forEach(s => s.classList.remove('active'));
+              screen.classList.add('active');
+              if (screen === collectionScreen) {
+                  renderCollection();
+                  collectionDetail.style.display = 'none';
+                  collectionGrid.style.display = 'grid';
+              }
+          }
+      
+          function renderCollection() {
+              collectionGrid.innerHTML = '';
+              const discovered = Object.keys(state.discoveredFoods);
+              if (discovered.length === 0) {
+                  collectionGrid.innerHTML = '<p style="color:#aab;text-align:center;width:100%;padding:30px;">Пока ничего не открыто. Играйте, чтобы пополнить коллекцию! 🎮</p>';
+                  return;
+              }
+              discovered.forEach(foodId => {
+                  const fd = FOOD_DATA.find(f => f.id === foodId);
+                  if (!fd) return;
+                  const card = document.createElement('div');
+                  card.className = 'collection-card';
+                  card.innerHTML = `<span class="card-emoji">${fd.emoji}</span><span class="card-name">${fd.name}</span><span class="card-type-dot ${fd.type}"></span>`;
+                  card.addEventListener('click', () => showCollectionDetail(fd));
+                  collectionGrid.appendChild(card);
+              });
+          }
+      
+          function showCollectionDetail(fd) {
+              collectionGrid.style.display = 'none';
+              collectionDetail.style.display = 'block';
+              $('#detail-emoji').textContent = fd.emoji;
+              $('#detail-name').textContent = fd.name;
+              const typeEl = $('#detail-type');
+              typeEl.textContent = fd.type === 'healthy' ? '✅ Полезная еда' : '🗑️ Вредная еда';
+              typeEl.className = 'detail-type ' + fd.type;
+              $('#detail-info').textContent = fd.info;
+          }
+      
+          function updateLivesDisplay() {
+              const hearts = livesDisplay.querySelectorAll('.heart');
+              hearts.forEach((h, i) => {
+                  if (i >= state.lives) h.classList.add('lost');
+                  else h.classList.remove('lost');
+              });
+          }
+      
+          function updateGameAreaDimensions() {
+              const rect = gameArea.getBoundingClientRect();
+              state.gameAreaWidth = rect.width;
+              state.gameAreaHeight = rect.height;
+              state.zoneLeftWidth = rect.width * 0.22;
+              state.zoneRightWidth = rect.width * 0.22;
+              if (rect.width < 360) state.foodSize = 48;
+              else if (rect.width > 500) state.foodSize = 72;
+              else state.foodSize = 58;
+              missLine.style.left = state.zoneLeftWidth + 'px';
+              missLine.style.right = state.zoneRightWidth + 'px';
+          }
+      
+          function spawnParticles(x, y, color, count = 14) {
+              for (let i = 0; i < count; i++) {
+                  const particle = document.createElement('div');
+                  particle.className = 'particle';
+                  particle.style.left = x + 'px';
+                  particle.style.top = y + 'px';
+                  particle.style.background = color;
+                  const angle = Math.random() * Math.PI * 2;
+                  const dist = 30 + Math.random() * 50;
+                  particle.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+                  particle.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+                  particle.style.width = (4 + Math.random() * 8) + 'px';
+                  particle.style.height = particle.style.width;
+                  gameArea.appendChild(particle);
+                  particle.addEventListener('animationend', () => particle.remove());
+              }
+          }
+      
+          function spawnScorePop(x, y, text, color) {
+              const pop = document.createElement('div');
+              pop.className = 'score-pop';
+              pop.style.left = x + 'px';
+              pop.style.top = y + 'px';
+              pop.style.color = color;
+              pop.textContent = text;
+              gameArea.appendChild(pop);
+              pop.addEventListener('animationend', () => pop.remove());
+          }
+      
+          function showInfoModal(foodData) {
+              state.gamePaused = true;
+              $('#modal-emoji').textContent = foodData.emoji;
+              $('#modal-name').textContent = foodData.name;
+              const typeEl = $('#modal-type');
+              typeEl.textContent = foodData.type === 'healthy' ? '✅ Полезная еда' : '🗑️ Вредная еда';
+              typeEl.className = 'modal-type ' + foodData.type;
+              $('#modal-info').textContent = foodData.info;
+              infoModal.classList.add('visible');
+          }
+      
+          function hideInfoModal() {
+              infoModal.classList.remove('visible');
+              state.gamePaused = false;
+              state.lastSpawnTime = performance.now();
+          }
+      
+          function showGameOver() {
+              state.gameRunning = false;
+              state.gamePaused = true;
+              $('#go-score').textContent = state.score;
+              const isRecord = state.score > state.record;
+              if (isRecord) {
+                  state.record = state.score;
+                  $('#go-record').textContent = '🎉 Новый рекорд! ' + state.score;
+              } else {
+                  $('#go-record').textContent = 'Рекорд: ' + state.record;
+              }
+              document.querySelector('.go-emoji').textContent = isRecord ? '🏆' : '😢';
+              document.querySelector('.go-title').textContent = isRecord ? 'Новый рекорд!' : 'Игра окончена!';
+              state.lastScore = state.score;
+              saveStorage();
+              updateMenuStats();
+              gameoverOverlay.classList.add('visible');
+          }
+      
+          function hideGameOver() {
+              gameoverOverlay.classList.remove('visible');
+          }
+      
+          function resetGame() {
+              state.foods.forEach(f => { if (f.element && f.element.parentNode) f.element.remove(); });
+              state.flying.forEach(f => { if (f.food.element && f.food.element.parentNode) f.food.element.remove(); });
+              state.foods = [];
+              state.flying = [];
+              state.score = 0;
+              state.lives = 3;
+              state.speed = 90;
+              state.spawnInterval = 1900;
+              state.lastSpawnTime = 0;
+              state.draggedFood = null;
+              state.pointerActive = false;
+              state.gamePaused = false;
+              scoreDisplay.textContent = '0';
+              scoreDisplay.classList.remove('pop');
+              updateLivesDisplay();
+              updateGameAreaDimensions();
+              hideGameOver();
+              hideInfoModal();
+              gameArea.querySelectorAll('.particle,.score-pop').forEach(el => el.remove());
+          }
+      
+          function spawnFood() {
+              if (!state.gameRunning || state.gamePaused) return;
+              const foodData = FOOD_DATA[Math.floor(Math.random() * FOOD_DATA.length)];
+              const el = document.createElement('div');
+              el.className = 'food-item';
+              el.textContent = foodData.emoji;
+              el.style.width = state.foodSize + 'px';
+              el.style.height = state.foodSize + 'px';
+              el.style.fontSize = (state.foodSize * 0.7) + 'px';
+      
+              const minX = state.zoneLeftWidth;
+              const maxX = state.gameAreaWidth - state.zoneRightWidth - state.foodSize;
+              const startX = minX + Math.random() * (maxX - minX);
+              const startY = -state.foodSize - 10;
+              el.style.transform = `translate(${startX}px, ${startY}px)`;
+              gameArea.appendChild(el);
+      
+              const foodObj = {
+                  id: Date.now() + Math.random(),
+                  x: startX,
+                  y: startY,
+                  foodData: foodData,
+                  element: el,
+                  grabbed: false,
+              };
+              state.foods.push(foodObj);
+          }
+      
+          function removeFood(foodObj) {
+              if (foodObj.element && foodObj.element.parentNode) foodObj.element.remove();
+              state.foods = state.foods.filter(f => f.id !== foodObj.id);
+              if (state.draggedFood && state.draggedFood.id === foodObj.id) {
+                  state.draggedFood = null;
+                  state.pointerActive = false;
+              }
+          }
+      
+          function processSort(foodObj, swipedToLeft) {
+              const isHealthy = foodObj.foodData.type === 'healthy';
+              const sortedAsHarmful = swipedToLeft;
+              const sortedAsHealthy = !swipedToLeft;
+              let isCorrect = (isHealthy && sortedAsHealthy) || (!isHealthy && sortedAsHarmful);
+      
+              const el = foodObj.element;
+              const rect = el.getBoundingClientRect();
+              const gameRect = gameArea.getBoundingClientRect();
+              const cx = rect.left + rect.width / 2 - gameRect.left;
+              const cy = rect.top + rect.height / 2 - gameRect.top;
+      
+              if (isCorrect) {
+                  state.score += 10;
+                  scoreDisplay.textContent = state.score;
+                  scoreDisplay.classList.add('pop');
+                  setTimeout(() => scoreDisplay.classList.remove('pop'), 150);
+                  spawnParticles(cx, cy, '#2ecc71', 16);
+                  spawnScorePop(cx, cy - 10, '+10', '#2ecc71');
+                  const zone = swipedToLeft ? zoneLeft : zoneRight;
+                  zone.classList.add('flash');
+                  setTimeout(() => zone.classList.remove('flash'), 500);
+              } else {
+                  state.lives--;
+                  updateLivesDisplay();
+                  spawnParticles(cx, cy, '#e74c3c', 20);
+                  spawnScorePop(cx, cy - 10, '-❤️', '#e74c3c');
+                  gameArea.style.transform = 'translateX(-6px)';
+                  setTimeout(() => gameArea.style.transform = 'translateX(6px)', 50);
+                  setTimeout(() => gameArea.style.transform = 'translateX(-4px)', 100);
+                  setTimeout(() => gameArea.style.transform = 'translateX(0)', 150);
+                  if (state.lives <= 0) {
+                      removeFood(foodObj);
+                      showGameOver();
+                      return;
+                  }
+              }
+      
+              const foodId = foodObj.foodData.id;
+              if (!state.discoveredFoods[foodId]) {
+                  state.discoveredFoods[foodId] = true;
+                  saveStorage();
+                  setTimeout(() => {
+                      if (state.gameRunning || state.lives > 0) showInfoModal(foodObj.foodData);
+                  }, 400);
+              }
+      
+              if (isCorrect && state.score % 50 === 0 && state.score > 0) {
+                  state.speed += 12;
+                  state.spawnInterval = Math.max(600, state.spawnInterval - 100);
+              }
+      
+              removeFood(foodObj);
+          }
+      
+          // ─── ФИЗИКА ПЕРЕТАСКИВАНИЯ (РЕЗИНКА) И ПОЛЁТА ───
+          const SPRING_K = 0.5;        // жёсткость пружины (чем больше, тем резче следует за пальцем)
+          const DAMPING = 0.92;        // затухание скорости при перетаскивании (1 = без трения)
+          const FLY_SPEED_MIN = 150;   // минимальная скорость броска (чтобы не застревало)
+          let lastFrameTime = 0;
+          let animFrameId = null;
+      
+          function gameLoop(timestamp) {
+              if (!lastFrameTime) lastFrameTime = timestamp;
+              let dt = (timestamp - lastFrameTime) / 1000;
+              lastFrameTime = timestamp;
+              if (dt > 0.2) dt = 0.2;
+              if (state.gamePaused || !state.gameRunning) dt = 0;
+      
+              // Спавн
+              if (state.gameRunning && !state.gamePaused) {
+                  if (timestamp - state.lastSpawnTime > state.spawnInterval || state.lastSpawnTime === 0) {
+                      if (state.foods.length < 6) spawnFood();
+                      state.lastSpawnTime = timestamp;
+                  }
+              }
+      
+              // ─── Обработка перетаскиваемой еды ───
+              if (state.draggedFood && state.pointerActive && state.gameRunning && !state.gamePaused) {
+                  const food = state.draggedFood;
+                  const centerTargetX = state.pointerX - state.foodSize / 2;
+                  const centerTargetY = state.pointerY - state.foodSize / 2;
+      
+                  // Пружина: сила, тянущая еду к пальцу
+                  const forceX = (centerTargetX - food.x) * SPRING_K;
+                  const forceY = (centerTargetY - food.y) * SPRING_K;
+      
+                  // Обновляем скорость (интеграция силы)
+                  state.dragVx += forceX * dt * 1000;
+                  state.dragVy += forceY * dt * 1000;
+      
+                  // Демпфирование
+                  state.dragVx *= DAMPING;
+                  state.dragVy *= DAMPING;
+      
+                  // Обновляем позицию
+                  food.x += state.dragVx * dt;
+                  food.y += state.dragVy * dt;
+      
+                  // Ограничиваем по горизонтали, чтобы не улетала за края
+                  food.x = Math.max(-10, Math.min(state.gameAreaWidth - state.foodSize + 10, food.x));
+      
+                  food.element.style.transform = `translate(${food.x}px, ${food.y}px) scale(1.1)`;
+                  food.element.style.zIndex = '30';
+              }
+      
+              // Падающая еда (не захваченная)
+              const bottomLimit = state.gameAreaHeight * 0.88;
+              const missedFoods = [];
+              state.foods.forEach(foodObj => {
+                  if (foodObj === state.draggedFood) return; // перетаскиваемая обрабатывается отдельно
+                  foodObj.y += state.speed * dt;
+                  if (foodObj.y > bottomLimit) {
+                      missedFoods.push(foodObj);
+                      return;
+                  }
+                  foodObj.element.style.transform = `translate(${foodObj.x}px, ${foodObj.y}px)`;
+              });
+              missedFoods.forEach(foodObj => {
+                  state.lives--;
+                  updateLivesDisplay();
+                  const rect = foodObj.element.getBoundingClientRect();
+                  const gameRect = gameArea.getBoundingClientRect();
+                  const cx = rect.left + rect.width/2 - gameRect.left;
+                  const cy = rect.top + rect.height/2 - gameRect.top;
+                  spawnParticles(cx, cy, '#ff4444', 10);
+                  spawnScorePop(cx, cy, '-❤️', '#e74c3c');
+                  gameArea.style.transform = 'translateX(-4px)';
+                  setTimeout(() => gameArea.style.transform = 'translateX(0)', 120);
+                  removeFood(foodObj);
+                  if (state.lives <= 0) showGameOver();
+              });
+      
+              // Летящая еда (брошенная)
+              const completedFlying = [];
+              state.flying.forEach(item => {
+                  const foodObj = item.food;
+                  foodObj.x += item.vx * dt;
+                  foodObj.y += item.vy * dt;
+                  const centerX = foodObj.x + state.foodSize / 2;
+                  const centerY = foodObj.y + state.foodSize / 2;
+      
+                  if (item.vx < 0 && centerX < state.zoneLeftWidth && centerY > 0 && centerY < state.gameAreaHeight) {
+                      completedFlying.push({ item, result: 'left' });
+                      return;
+                  }
+                  if (item.vx > 0 && centerX > state.gameAreaWidth - state.zoneRightWidth && centerY > 0 && centerY < state.gameAreaHeight) {
+                      completedFlying.push({ item, result: 'right' });
+                      return;
+                  }
+                  if (centerX < -80 || centerX > state.gameAreaWidth + 80 || centerY > state.gameAreaHeight + 80) {
+                      completedFlying.push({ item, result: 'miss' });
+                      return;
+                  }
+                  foodObj.element.style.transform = `translate(${foodObj.x}px, ${foodObj.y}px)`;
+              });
+      
+              completedFlying.forEach(r => {
+                  state.flying = state.flying.filter(f => f !== r.item);
+                  if (r.result === 'left') processSort(r.item.food, true);
+                  else if (r.result === 'right') processSort(r.item.food, false);
+                  else {
+                      state.lives--;
+                      updateLivesDisplay();
+                      const el = r.item.food.element;
+                      const gameRect = gameArea.getBoundingClientRect();
+                      const cx = el.getBoundingClientRect().left + el.offsetWidth/2 - gameRect.left;
+                      const cy = el.getBoundingClientRect().top + el.offsetHeight/2 - gameRect.top;
+                      spawnParticles(cx, cy, '#ff4444', 10);
+                      spawnScorePop(cx, cy, '-❤️', '#e74c3c');
+                      removeFood(r.item.food);
+                      if (state.lives <= 0) showGameOver();
+                  }
+              });
+      
+              animFrameId = requestAnimationFrame(gameLoop);
+          }
+      
+          // ─── ОБРАБОТЧИКИ КАСАНИЙ / МЫШИ ───
+          function getEventPos(e) {
+              if (e.touches && e.touches.length > 0) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+              if (e.changedTouches && e.changedTouches.length > 0) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+              return { x: e.clientX, y: e.clientY };
+          }
+      
+          function findFoodAt(posX, posY) {
+              const gameRect = gameArea.getBoundingClientRect();
+              const relX = posX - gameRect.left;
+              const relY = posY - gameRect.top;
+              // Ищем среди foods, исключая уже летящие (их нет в foods)
+              for (let i = state.foods.length - 1; i >= 0; i--) {
+                  const f = state.foods[i];
+                  if (relX >= f.x && relX <= f.x + state.foodSize && relY >= f.y && relY <= f.y + state.foodSize) {
+                      return f;
+                  }
+              }
+              return null;
+          }
+      
+          function onPointerDown(e) {
+              if (!state.gameRunning || state.gamePaused) return;
+              if (state.draggedFood) return; // уже тащим
+              const pos = getEventPos(e);
+              const food = findFoodAt(pos.x, pos.y);
+              if (food) {
+                  e.preventDefault();
+                  state.draggedFood = food;
+                  state.pointerActive = true;
+                  const gameRect = gameArea.getBoundingClientRect();
+                  state.pointerX = pos.x - gameRect.left;
+                  state.pointerY = pos.y - gameRect.top;
+                  // Сбрасываем скорость перетаскивания
+                  state.dragVx = 0;
+                  state.dragVy = 0;
+                  food.element.classList.add('grabbed');
+              }
+          }
+      
+          function onPointerMove(e) {
+              if (!state.draggedFood || !state.pointerActive) return;
+              e.preventDefault();
+              const pos = getEventPos(e);
+              const gameRect = gameArea.getBoundingClientRect();
+              state.pointerX = pos.x - gameRect.left;
+              state.pointerY = pos.y - gameRect.top;
+          }
+      
+          function onPointerUp(e) {
+              if (!state.draggedFood) return;
+              e.preventDefault();
+              const food = state.draggedFood;
+              food.element.classList.remove('grabbed');
+              state.draggedFood = null;
+              state.pointerActive = false;
+      
+              // Если скорость броска очень мала, задаём минимальную в сторону последнего движения
+              let vx = state.dragVx;
+              let vy = state.dragVy;
+              const minAbsVx = 80;   // если горизонтальная скорость почти нулевая, но было движение, дадим толчок
+              if (Math.abs(vx) < minAbsVx) {
+                  // Смотрим на общее смещение еды от начальной позиции (не сохраняли, но можно из импульса)
+                  // Просто дадим минимальную скорость вправо или влево на основе знака vx, иначе ноль.
+                  if (Math.abs(vx) < 0.1) vx = 0; else vx = Math.sign(vx) * minAbsVx;
+              }
+              if (Math.abs(vy) < 10) vy = -60; // небольшой подброс вверх для красоты, но не обязательно
+      
+              // Убираем из foods, добавляем в flying
+              state.foods = state.foods.filter(f => f.id !== food.id);
+              state.flying.push({ food, vx, vy });
+              food.element.classList.add('flying');
+          }
+      
+          // Привязка событий
+          gameArea.addEventListener('touchstart', onPointerDown, { passive: false });
+          gameArea.addEventListener('touchmove', onPointerMove, { passive: false });
+          gameArea.addEventListener('touchend', onPointerUp);
+          gameArea.addEventListener('touchcancel', onPointerUp);
+          gameArea.addEventListener('mousedown', onPointerDown);
+          window.addEventListener('mousemove', (e) => {
+              if (state.draggedFood && state.pointerActive) onPointerMove(e);
+          });
+          window.addEventListener('mouseup', (e) => {
+              if (state.draggedFood) onPointerUp(e);
+          });
+          gameArea.addEventListener('touchmove', function(e) { if (state.draggedFood) e.preventDefault(); }, { passive: false });
+      
+          // ─── КНОПКИ ───
+          $('#btn-play').addEventListener('click', () => {
+              resetGame();
+              updateGameAreaDimensions();
+              showScreen(gameScreen);
+              state.gameRunning = true;
+              state.lastSpawnTime = 0;
+              lastFrameTime = 0;
+              updateLivesDisplay();
+              scoreDisplay.textContent = '0';
+          });
+      
+          $('#btn-collection-menu').addEventListener('click', () => showScreen(collectionScreen));
+          $('#btn-collection-back').addEventListener('click', () => { showScreen(menuScreen); updateMenuStats(); });
+          $('#btn-detail-back').addEventListener('click', () => { collectionDetail.style.display = 'none'; collectionGrid.style.display = 'grid'; });
+      
+          $('#pause-btn').addEventListener('click', () => {
+              if (state.gameRunning) {
+                  state.gameRunning = false;
+                  state.foods.forEach(f => { if (f.element && f.element.parentNode) f.element.remove(); });
+                  state.flying.forEach(f => { if (f.food.element && f.food.element.parentNode) f.food.element.remove(); });
+                  state.foods = [];
+                  state.flying = [];
+                  state.draggedFood = null;
+                  state.pointerActive = false;
+                  state.lastScore = state.score;
+                  if (state.score > state.record) state.record = state.score;
+                  saveStorage();
+                  updateMenuStats();
+                  hideGameOver();
+                  hideInfoModal();
+                  showScreen(menuScreen);
+              }
+          });
+      
+          $('#modal-close').addEventListener('click', hideInfoModal);
+          infoModal.querySelector('.backdrop').addEventListener('click', hideInfoModal);
+      
+          $('#go-retry').addEventListener('click', () => {
+              resetGame();
+              updateGameAreaDimensions();
+              state.gameRunning = true;
+              state.lastSpawnTime = performance.now();
+              lastFrameTime = 0;
+              updateLivesDisplay();
+              scoreDisplay.textContent = '0';
+              hideGameOver();
+          });
+      
+          $('#go-menu').addEventListener('click', () => {
+              state.gameRunning = false;
+              state.foods.forEach(f => { if (f.element && f.element.parentNode) f.element.remove(); });
+              state.flying.forEach(f => { if (f.food.element && f.food.element.parentNode) f.food.element.remove(); });
+              state.foods = []; state.flying = []; state.draggedFood = null; state.pointerActive = false;
+              state.lastScore = state.score;
+              if (state.score > state.record) state.record = state.score;
+              saveStorage();
+              updateMenuStats();
+              hideGameOver();
+              hideInfoModal();
+              showScreen(menuScreen);
+          });
+      
+          window.addEventListener('resize', () => {
+              updateGameAreaDimensions();
+              zoneLeft.style.width = state.zoneLeftWidth + 'px';
+              zoneRight.style.width = state.zoneRightWidth + 'px';
+              missLine.style.left = state.zoneLeftWidth + 'px';
+              missLine.style.right = state.zoneRightWidth + 'px';
+          });
+      
+          function init() {
+              loadStorage();
+              updateMenuStats();
+              updateGameAreaDimensions();
+              zoneLeft.style.width = state.zoneLeftWidth + 'px';
+              zoneRight.style.width = state.zoneRightWidth + 'px';
+              missLine.style.left = state.zoneLeftWidth + 'px';
+              missLine.style.right = state.zoneRightWidth + 'px';
+              updateLivesDisplay();
+              showScreen(menuScreen);
+              animFrameId = requestAnimationFrame(gameLoop);
+          }
+      
+          if (document.readyState === 'loading') {
+              document.addEventListener('DOMContentLoaded', init);
+          } else {
+              init();
+          }
+      
+          console.log('🌍 Эко-Сортировка (резинка + инерция) готова!');
+      })();
+      </script>
+</body>
+</html>
