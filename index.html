@@ -1065,8 +1065,8 @@ info: 'Алкогольный напиток, вызывает нагрузку 
               const rect = gameArea.getBoundingClientRect();
               state.gameAreaWidth = rect.width;
               state.gameAreaHeight = rect.height;
-              state.zoneLeftWidth = rect.width * 0.22;
-              state.zoneRightWidth = rect.width * 0.22;
+              state.zoneLeftWidth = rect.width * 0.1;
+              state.zoneRightWidth = rect.width * 0.1;
               if (rect.width < 360) state.foodSize = 48;
               else if (rect.width > 500) state.foodSize = 72;
               else state.foodSize = 58;
